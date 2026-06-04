@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LixeiraIOT — Leopoldina</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🗑</div>
+      <div class="logo-text">LixeiraIOT <span>/ Leopoldina</span></div>
+    </div>
+    <div class="header-right">
+      <button class="manage-btn" onclick="GerenciarModule.abrir()">⚙ Gerenciar lixeiras</button>
+      <div class="status-pill">
+        <div class="status-dot"></div>
+        sistema ativo
+      </div>
+      <div class="last-update" id="lastUpdate">—</div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <div class="container">
+
+    <!-- CARDS -->
+    <div class="cards-row">
+      <div class="card">
+        <div class="card-label">Peso</div>
+        <div class="card-value" id="cardPeso">—</div>
+        <div class="card-sub">gramas</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Nível</div>
+        <div class="card-value" id="cardNivel">—</div>
+        <div class="card-sub">cm de lixo</div>
+        <div class="level-bar-wrap">
+          <div class="level-bar" id="levelBar" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">Percentual</div>
+        <div class="card-value" id="cardPct">—</div>
+        <div class="card-sub">capacidade</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Temperatura</div>
+        <div class="card-value" id="cardTemp">—</div>
+        <div class="card-sub">Leopoldina, MG</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Chuva</div>
+        <div class="card-value" id="cardChuva">—</div>
+        <div class="card-sub">mm última hora</div>
+      </div>
+    </div>
+
+    <!-- MAPA -->
+    <div class="map-panel">
+      <div class="panel-header">
+        <span class="panel-title">Mapa de lixeiras</span>
+        <span class="panel-meta" id="mapMeta">—</span>
+      </div>
+      <div id="mapHint" class="map-hint">Clique no mapa para adicionar uma nova lixeira</div>
+      <div id="map"></div>
+      <div class="map-footer">
+        <div class="legend-item"><div class="legend-dot" style="background:#2d6a4f"></div>Normal (&lt;60%)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#b5860d"></div>Atenção (60–80%)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#c0392b"></div>Cheia (&gt;80%)</div>
+        <div class="legend-item">
+        <div class="legend-dot" style="background:#1a1a18;border-radius:3px;"></div>
+        Garagem (partida)
+        </div>
+        <div class="legend-item"><div class="legend-dot" style="background:#1a1a18;opacity:.4"></div>Real (ThingSpeak)</div>
+      </div>
+            <div class="route-result" id="routeResult">
+        <div class="route-result-header">
+          <span class="panel-title">Rota otimizada</span>
+          <span class="panel-meta" id="routeMeta"></span>
+        </div>
+        <div id="routeSteps"></div>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+
+      <button class="route-btn" onclick="RouteModule.calcular()">
+        ↗ Calcular rota de coleta
+      </button>
+
+      <div class="bin-list" id="binList"></div>
+
+      <div class="chart-panel">
+        <div class="chart-header">
+          <span class="panel-title">Histórico — Lixeira 01</span>
+          <span class="panel-meta">ThingSpeak</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chartNivel"></canvas>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>
+    LixeiraIOT — Protótipo Acadêmico · CEFET-MG · Dados via ThingSpeak + OpenWeatherMap + OSRM
+  </footer>
+
+  <!-- MODAL ADICIONAR LIXEIRA (clique no mapa) -->
+  <div class="modal-overlay" id="modalAdicionar">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Nova lixeira</span>
+        <button class="modal-close" onclick="GerenciarModule.fecharModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="novaLat">
+        <input type="hidden" id="novaLng">
+        <div class="field-group">
+          <label>Nome</label>
+          <input type="text" id="novoNome" placeholder="Ex: Lixeira 08">
+        </div>
+        <div class="field-group">
+          <label>Endereço</label>
+          <input type="text" id="novoAddr" placeholder="Ex: Rua XV de Novembro">
+        </div>
+        <div class="field-group">
+          <label>Percentual cheio (simulado)</label>
+          <input type="number" id="novoPct" min="0" max="100" value="50">
+        </div>
+        <div class="field-group">
+          <label>Coordenadas</label>
+          <input type="text" id="novaCoords" readonly style="background:#f5f4f0;color:#8a8880;">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="GerenciarModule.fecharModal()">Cancelar</button>
+        <button class="btn-primary" onclick="GerenciarModule.salvarNova()">Adicionar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAINEL GERENCIAR LIXEIRAS -->
+  <div class="drawer-overlay" id="drawerOverlay" onclick="GerenciarModule.fechar()"></div>
+  <div class="drawer" id="drawer">
+    <div class="drawer-header">
+      <span class="drawer-title">Gerenciar lixeiras</span>
+      <button class="modal-close" onclick="GerenciarModule.fechar()">✕</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </div>
+
+  <!-- SCRIPTS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/thingspeak.js"></script>
+  <script src="js/route.js"></script>
+  <script src="js/gerenciar.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
